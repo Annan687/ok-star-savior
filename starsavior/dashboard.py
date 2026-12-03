@@ -387,7 +387,7 @@ class DailyPanel(QWidget):
                                                values.get("襲擊出戰隊伍", "隊伍1"))
             hint = ("自動推進會挑戰後續關卡，戰敗後回頭掃蕩。未指定隊伍時沿用進場當下的隊伍。使用剩餘免費票。" if name == "活動襲擊"
                     else "領取鏈路任務票券後全部抽取；完成整盤會更新賓果盤。" if name == "環形鏈路"
-                    else "領取旅程的終點的活動任務與點數獎勵。")
+                    else "領取本期活動的每日、點數與特殊任務獎勵。")
         label = self.label(hint, "hint")
         label.setWordWrap(True)
         inner.addWidget(label)

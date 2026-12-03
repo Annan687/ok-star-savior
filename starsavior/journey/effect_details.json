@@ -3,6 +3,23 @@
   "policy": "仅补作用说明，保留奖励、折扣、回合与原始来源；未确认的上限不猜。",
   "effects": [
     {
+      "id": "potential-lacy-ceaseless-pen",
+      "kind": "battle_potential",
+      "aliases": [
+        "不息之笔"
+      ],
+      "description": "每次使用必杀技后，必杀技伤害增加10%，最多叠加3次",
+      "exclusive_to": "莱希",
+      "source": {
+        "kind": "official_announcement",
+        "title": "12/03(四) 更新公告・獻給你的題詞",
+        "url": "https://www.starsavior.com/tw/news/01a23531-83f1-709f-ae85-90cb8a082396",
+        "reference": "https://starsavior.com/api/notice/images/image-01a23556-30af-7436-9115-4601fdb2f8e9.png",
+        "checked": "2026-12-04"
+      },
+      "match_basis": "官方卡片公告圖的潛力基本資訊"
+    },
+    {
       "id": "potential-practiced-acceleration",
       "kind": "battle_potential",
       "aliases": [

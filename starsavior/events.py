@@ -5,7 +5,7 @@ import time
 from .policy import NeedsReview, roman_value
 from .vision import Text, View, norm, BOTTOM
 from .snowfield import SnowfieldFlows, SNOWFIELD_STAGE
-from .activity import (ACTIVITIES, ASSAULT_BUTTON_LAYOUTS, EVENT_CARD_AREA, GRID_LAYOUTS, ONSLAUGHT,
+from .activity import (ACTIVITIES, ASSAULT_BUTTON_LAYOUTS, CURRENT_EVENT_KIND, EVENT_CARD_AREA, GRID_LAYOUTS, ONSLAUGHT,
                        ONSLAUGHT_CARD, POSITIONAL_COLUMNS)
 from .activity_flows import ActivityFlows, logo_targets
 from .assault import ASSAULT_SWEEP_AREA, AssaultFlows
@@ -82,6 +82,8 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
         self.click(v.one(label, area=area))
 
     def open_event(self, kind):
+        if kind == "onslaught" and ACTIVITIES[CURRENT_EVENT_KIND].get("onslaught_enabled") is False:
+            return False
         v = self.see()
         if self.resolve_event_home(v, kind):
             return True
@@ -272,7 +274,8 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
         rows = [t for t in v.within(area) if EventFlows.stage_label(t, stage)]
         profile = next((p for p in ACTIVITIES.values() if (p['stage'], p['layout']) == (stage, layout)), {})
         heading = profile.get('stage_heading')
-        if heading and (v.has(heading[0], area=heading[1], contains=False)
+        if heading and (v.has(heading[0], *profile.get('stage_heading_aliases', ()),
+                              area=heading[1], contains=False)
                         or bool(rows)):
             # The distinctive page heading identifies the layout when the
             # decorated stage names fail OCR. Only unlocked cards have a
@@ -313,6 +316,15 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
                 if not patch.size or np.max(np.mean(patch.min(axis=2), axis=1)) < 145:
                     return False
             return True
+        if layout == 'memoirs_grid':
+            # Active cards have a pale fill across the full grid cell.
+            slot = AssaultFlows.assault_stage_slot(row, layout)
+            if slot is None:
+                return False
+            x = .24 if slot % 2 else .555
+            y = (385 + 98*((slot-1)//2)) / 900
+            patch = v.crop((x, y, x+.035, y+.012))
+            return bool(patch.size and np.mean(patch.min(axis=2) > 162) > .8)
         x = (.335 if row.cx < .38 else .65) if layout in GRID_LAYOUTS else .60
         patch = v.crop((x, row.cy+.032, x+.016, row.cy+.044))
         if layout == 'pink_grid':
@@ -326,7 +338,7 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
         return bool(patch.size and np.mean(patch.min(axis=2) > 130) > .8)
 
     def event_selected_level(self, v, stage, row=None, layout=None):
-        if row is not None and (layout == "journey_grid" or layout in POSITIONAL_COLUMNS):
+        if row is not None and layout in ASSAULT_BUTTON_LAYOUTS:
             return self.assault_stage_slot(row, layout) if self.event_row_selected(v, row, layout) else None
         if row is not None and layout == "snowfield" and stage == ACTIVITIES["golden"]["stage"]:
             # Golden shows all eight slots at fixed positions. The decorated
@@ -398,7 +410,7 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
         return readings[0] if readings[0] == readings[1] else None
 
     def select_event_stage(self, stage, layout):
-        positional = layout == "journey_grid" or layout in POSITIONAL_COLUMNS
+        positional = layout in ASSAULT_BUTTON_LAYOUTS
         def ready(v):
             return (self.assault_stage_page(v, stage, layout) if positional
                     else bool(self.event_rows(v, stage, layout)))
@@ -679,7 +691,7 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
     def orbital_draw_enabled(self, v, button):
         if v.enabled(button):
             return True
-        if getattr(self, '_orbital_kind', None) != 'journey_end':
+        if not ACTIVITIES.get(getattr(self, '_orbital_kind', None), {}).get('orbital_dark_blue'):
             return False
         # This board's enabled draw button uses a dark blue fill. Check two
         # interior strips away from the label, cost badge and white outline.

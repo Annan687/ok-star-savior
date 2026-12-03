@@ -4,20 +4,42 @@ Update its display name together with the observed navigation and reward flows
 when supporting a new activity. A renamed label alone is not new-event support.
 """
 
-CURRENT_EVENT_KIND = "journey_end"
-CURRENT_ASSAULT_KINDS = (CURRENT_EVENT_KIND, "exile")
+CURRENT_EVENT_KIND = "memoirs"
+CURRENT_ASSAULT_KINDS = (CURRENT_EVENT_KIND,)
 ONSLAUGHT = ("封閉的心象", "異形的攻勢", "虛假的契約")
 ONSLAUGHT_CARD = "onslaught-list.png"
 EVENT_CARD_AREA = (.35, .55, .95, .82)
-GRID_LAYOUTS = ("grid", "pink_grid", "journey_grid")
+POSITIONAL_GRIDS = ("journey_grid", "memoirs_grid")
+GRID_LAYOUTS = ("grid", "pink_grid", *POSITIONAL_GRIDS)
 POSITIONAL_COLUMNS = {
     "exile_column": (.189, .102, 5),
     "onslaught_column": (.189, .102, 6),
 }
-ASSAULT_BUTTON_LAYOUTS = ("journey_grid", *POSITIONAL_COLUMNS)
+ASSAULT_BUTTON_LAYOUTS = (*POSITIONAL_GRIDS, *POSITIONAL_COLUMNS)
 
 # Per-event evidence and layout; submission/claim logic stays shared.
 ACTIVITIES = {
+    "memoirs": {
+        "name": "靜待來年的回憶錄",
+        "onslaught_enabled": False,
+        "stage": "字裡行間的漫遊者", "layout": "memoirs_grid",
+        "stage_heading": ("襲擊", (.065, .28, .129, .35)),
+        "stage_heading_aliases": ("'襲擊",),
+        "card_logo": "memoirs-list.png", "home_logo": "memoirs-home.png",
+        "home_logo_area": (.30, .69, .70, .79),
+        "home_labels": {"故事": (.17, .59, .23, .66), "迷你遊戲": (.76, .56, .87, .64)},
+        "fixed_links": {
+            "襲擊": (.221, .741),
+            "環形鏈路": (.248, .851),
+            "任務": (.767, .697),
+        },
+        "read_tickets_on_stage": True,
+        "orbital_title": "靜待來年的回憶錄",
+        "orbital_title_area": (.292, .891, .398, .931),
+        "orbital_balance_area": (.921, .139, .959, .183),
+        "orbital_dark_blue": True,
+        "mission_close_light": 235,
+    },
     "serve": {
         "name": "戰士之心！奉獻之心！",
         "stage": "還森林一片潔淨", "layout": "pink_grid",
@@ -71,6 +93,7 @@ ACTIVITIES = {
         "orbital_title": "旅程的終點環形鏈路",
         "orbital_title_area": (.055, .135, .20, .18),
         "orbital_balance_area": (.90, .05, .943, .095),
+        "orbital_dark_blue": True,
         "mission_close_light": 235,
     },
     "exile": {

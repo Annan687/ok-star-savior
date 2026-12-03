@@ -8,6 +8,7 @@ import time
 
 from .engine import Engine, GUILD_SHOP_CLOSE_AREA, PASS_CATEGORIES, PURCHASE_TITLE_AREA, SPECIAL_PASS, SUPPORT_PASSES
 from .events import EventFlows
+from .checkin import december_checkin_rewards, december_checkin_tabs, december_selected_checkin
 from .policy import FARM, TIMED, NeedsReview, is_free, exact_challenge, fraction
 from .vision import norm, Text, View, FULL, TOP, BOTTOM, CENTER, RIGHT, LEFT
 
@@ -122,6 +123,13 @@ class DailyFlows(EventFlows, Engine):
                     self.claim_golden_checkin()
                 else:
                     self.close_event_checkin()
+            elif december_checkin_tabs(v):
+                handled_pages += 1
+                unknown_since = None
+                if claim_login:
+                    self.handle_december_checkin()
+                else:
+                    self.close_event_checkin()
             elif v.has("簽到簿", "300日紀念"):
                 handled_pages += 1
                 unknown_since = None
@@ -158,6 +166,48 @@ class DailyFlows(EventFlows, Engine):
                 self.task.sleep(.5)
                 continue
         raise NeedsReview("登入彈窗／進場仍未完成，未開始後續日課")
+
+    def handle_december_checkin(self):
+        def ready(page):
+            tabs = december_checkin_tabs(page, self.reread_claim_button)
+            active = december_selected_checkin(page, tabs)
+            if active is None:
+                return False
+            red = [name for name, tab in tabs.items()
+                   if self.red_mark(page, (.179, tab.cy-.10, .218, tab.cy-.063))]
+            if active in red:
+                slots = december_checkin_rewards(page, active)
+                if not slots:
+                    return False
+                page.checkin_action = (active, slots[0], True)
+            elif red:
+                page.checkin_action = (red[0], tabs[red[0]], False)
+            else:
+                page.checkin_action = (active, None, False)
+            return True
+
+        def action_key(page):
+            name, target, claim = page.checkin_action
+            return (name, round(target.cx, 2), round(target.cy, 2), claim) if target else (name,)
+
+        v = self.event_wait(ready, "活動簽到的分頁或可領獎勵尚未穩定",
+                            stability_key=action_key)
+        name, target, claim = v.checkin_action
+        if target is None:
+            self.close_event_checkin()
+            return
+
+        def active(page):
+            return december_selected_checkin(page, december_checkin_tabs(page, self.reread_claim_button)) == name
+
+        self.click(target)
+        if claim:
+            self.task.move_relative(.50, .85)
+            self.rewards(require_reward=True, return_when=active)
+            self.event_wait(lambda page: active(page) and target not in december_checkin_rewards(page, name),
+                            "簽到獎勵已送出，但尚未確認該格更新；未再次領取")
+        else:
+            self.event_wait(active, "簽到分頁尚未切換；未重複點擊")
 
     @staticmethod
     def golden_checkin_page(v):
