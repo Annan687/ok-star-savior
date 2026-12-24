@@ -68,7 +68,9 @@ class Engine:
         # Match okww's coordinate-click hold time. Its BaseWWTask.click
         # overrides the framework's 20 ms default with 200 ms.
         self.task.click_relative(token.cx, token.cy, down_time=.2, after_sleep=.8)
-        return self.see()
+        # The next check owns the first post-click capture. Never attach
+        # pre-click OCR to a later failure screenshot.
+        self.__dict__.pop("view", None)
 
     def tap(self, *labels, area=FULL, contains=False, optional=False, enabled=False):
         end = time.monotonic() + 10
@@ -691,20 +693,32 @@ class Engine:
         raise NeedsReview("一鍵領取後畫面沒有穩定更新，未重複送出")
 
     def claim_all(self, labels=("一鍵領取",), max_claims=4, require_button=False):
-        count = 0
-        resolver = lambda v: self.resolve_claim_button(v, labels)
-        for _ in range(max_claims):
-            self.rewards()
-            v = self.see()
-            if not require_button and v.has("信件", area=TOP, contains=False) and v.has("沒有收到的信件"):
-                return count
-            v, token = self.wait_claim_ready(resolver)
+        return self.claim_until_disabled(lambda v: self.resolve_claim_button(v, labels),
+                                         max_claims, empty_mail_ok=not require_button)
+
+    def claim_until_disabled(self, resolver, max_claims, *, event=False, empty_mail_ok=False):
+        # Observe once more at the submission limit. A final gray button
+        # means success, and a missing button never authorizes another tap.
+        for count in range(max_claims + 1):
+            if event:
+                v, token = self.wait_claim_ready(resolver, "活動任務尚未載入完整一鍵領取按鈕")
+            else:
+                self.rewards()
+                if empty_mail_ok:
+                    page = self.see()
+                    if page.has("信件", area=TOP, contains=False) and page.has("沒有收到的信件"):
+                        return count
+                v, token = self.wait_claim_ready(resolver)
             if not v.enabled(token):
                 return count
+            if count == max_claims:
+                raise NeedsReview("一鍵領取仍可用，超過正常次數")
             self.click(token)
-            self.wait_claim_change(v, resolver, allow_mail_confirmation=True)
-            count += 1
-        raise NeedsReview("一鍵領取仍可用，超過正常領取次數")
+            if event:
+                self.task.move_relative(.70, .68)
+                self.wait_claim_change(v, resolver)
+            else:
+                self.wait_claim_change(v, resolver, allow_mail_confirmation=True)
 
     @staticmethod
     def stage_label(token, stage):

@@ -1,6 +1,7 @@
 import threading
 import time
 
+import psutil
 import win32api
 import win32con
 import win32gui
@@ -136,6 +137,44 @@ class HwndWindow:
 
         logger.warning(f'bring_to_front failed: {", ".join(errors)}')
         return False
+
+    def restore_for_startup(self, hwnd, exe):
+        """Recover a covered, windowed game without sending keys or clicks."""
+        try:
+            foreground = win32gui.GetForegroundWindow()
+            logger.info(f'Startup focus recovery: target={hwnd}, foreground={foreground}')
+            if (not foreground or foreground == hwnd or self.hwnd != hwnd
+                    or not win32gui.IsWindow(hwnd) or not win32gui.IsWindowVisible(hwnd)
+                    or not win32gui.IsWindowEnabled(hwnd)
+                    or win32gui.GetWindowPlacement(hwnd)[1] != win32con.SW_SHOWNORMAL
+                    or not win32gui.GetWindowLong(hwnd, win32con.GWL_STYLE) & win32con.WS_CAPTION):
+                return
+            owner = win32process.GetWindowThreadProcessId(hwnd)
+            # DeviceManager turns the configured executable into a list in place.
+            names = exe if isinstance(exe, (list, tuple)) else (exe,)
+            actual = psutil.Process(owner[1]).name().casefold()
+            if not any(isinstance(name, str) and name.casefold() == actual for name in names):
+                return
+            if any(win32api.GetAsyncKeyState(key) & 0x8000 for key in
+                   (win32con.VK_LBUTTON, win32con.VK_RBUTTON, win32con.VK_MBUTTON)):
+                return
+            if (self.app_exit_event.is_set() or self.hwnd != hwnd
+                    or win32gui.GetForegroundWindow() != foreground):
+                return
+            logger.info(f'Startup focus recovery: minimizing and restoring {hwnd} once')
+            try:
+                win32gui.ShowWindow(hwnd, win32con.SW_MINIMIZE)
+                self.app_exit_event.wait(.22)
+            finally:
+                # Restore even if stopped or the capture thread lost the window.
+                if win32gui.IsWindow(hwnd) and win32process.GetWindowThreadProcessId(hwnd) == owner:
+                    win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+            if (not self.app_exit_event.wait(.3) and self.hwnd == hwnd
+                    and win32gui.IsWindow(hwnd) and win32process.GetWindowThreadProcessId(hwnd) == owner
+                    and win32gui.GetForegroundWindow() != hwnd):
+                win32gui.SetForegroundWindow(hwnd)
+        except Exception as error:
+            logger.warning(f'Startup focus recovery failed for {hwnd}: {error}')
 
     def try_resize_to(self, resize_to):
         if not self.global_config.get_config('Basic Options').get('Auto Resize Game Window'):

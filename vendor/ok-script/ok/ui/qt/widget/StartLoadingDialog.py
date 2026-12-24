@@ -13,6 +13,7 @@ class StartLoadingDialog(MaskDialogBase):
         super().__init__(parent=parent)
         self.seconds_left = seconds_left
         self.setModal(False)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         layout = QHBoxLayout()
         layout.setAlignment(Qt.AlignCenter)
 

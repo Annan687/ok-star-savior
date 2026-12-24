@@ -1,5 +1,6 @@
 """OCR geometry and conservative visual checks in captured client coordinates."""
 import re
+from functools import lru_cache
 from dataclasses import dataclass
 
 import cv2
@@ -32,7 +33,12 @@ PASS_OCR_ALIASES = {
 
 
 def norm(text):
-    value = compact(_cc.convert(str(text))).replace("廻", "回")
+    return _normalized(str(text))
+
+
+@lru_cache(maxsize=4096)
+def _normalized(text):
+    value = compact(_cc.convert(text)).replace("廻", "回")
     stage = re.fullmatch(r"(虚空涅盘者)([IVXLCDM0-9|]+)", value)
     if stage:
         return UI_TRANSLATIONS[stage[1]] + stage[2]

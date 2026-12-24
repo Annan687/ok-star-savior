@@ -1,3 +1,4 @@
+from math import ceil
 import time
 
 from ok import Handler, og
@@ -14,6 +15,8 @@ class StartController:
     STARTED_WINDOW_MIN_SIZE = (100, 100)
     STARTED_WINDOW_STABLE_SECONDS = 2
     STARTED_WINDOW_POLL_INTERVAL = 0.2
+    DEFAULT_FOREGROUND_WAIT_SECONDS = 3
+    FOREGROUND_RETRY_SECONDS = 8
 
     def __init__(self, app_config, exit_event):
         self.config = app_config
@@ -132,22 +135,58 @@ class StartController:
         windows = self.config.get('windows') or {}
         if not windows.get('bring_to_front_on_start') or windows.get('interaction') != 'Pynput':
             return True
-        stable = 0
-        for attempt in range(15):
-            if self.exit_event.is_set():
-                return False
+        timeout = windows.get('foreground_wait_seconds', self.DEFAULT_FOREGROUND_WAIT_SECONDS)
+        started = time.monotonic()
+        deadline = started + timeout
+        next_retry = started
+        attempts = 0
+        previous_handle = None
+        attempted_handle = None
+        handle_attempts = 0
+        recovery_used = False
+        notified = False
+        while not self.exit_event.is_set():
+            now = time.monotonic()
+            if now >= deadline:
+                break
             window = getattr(og.device_manager, 'hwnd_window', None)
-            foreground = bool(window and window.exists and window.is_foreground())
-            if foreground:
-                stable += 1
-                if stable >= 2:
+            handle = window.hwnd if window and window.exists else None
+            if handle != attempted_handle:
+                attempted_handle = handle
+                handle_attempts = 0
+            if handle and window.is_foreground():
+                if handle == previous_handle:
+                    if attempts:
+                        logger.info(f'Game foreground confirmed after {now - started:.1f}s')
                     return True
+                previous_handle = handle
+                handle_attempts = 0
             else:
-                stable = 0
-                if window and window.exists and attempt % 5 == 0:
+                previous_handle = None
+                # Only after the third activation has had a chance to settle.
+                # The restore is never proof of focus. Recheck on the next polls.
+                if (handle and handle_attempts >= 3 and not recovery_used
+                        and windows.get('restore_on_focus_failure') and windows.get('exe')
+                        and deadline - now >= 1):
+                    recovery_used = True
+                    window.restore_for_startup(handle, windows['exe'])
+                    continue
+                if not notified and now - started >= self.DEFAULT_FOREGROUND_WAIT_SECONDS:
+                    notified = True
+                    logger.info(f'Waiting for game foreground; timeout is {timeout}s')
+                    communicate.starting_emulator.emit(False, None, ceil(deadline - now))
+                    alert_info(self.tr('正在等待遊戲切到前台，點一下遊戲視窗即可繼續。'), tray=True)
+                if handle and now >= next_retry:
                     window.bring_to_front()
+                    attempts += 1
+                    handle_attempts += 1
+                    interval = 1 if attempts < 3 else self.FOREGROUND_RETRY_SECONDS
+                    next_retry = time.monotonic() + interval
             if self.exit_event.wait(.2):
                 return False
+        if self.exit_event.is_set():
+            return False
+        logger.warning(f'Game foreground timed out after {timeout}s and {attempts} activation attempts')
         communicate.starting_emulator.emit(
             True, self.tr('無法確認遊戲已切到前台，未開始任務；請點選遊戲視窗後重試。'), 0)
         return False

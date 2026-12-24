@@ -3,6 +3,23 @@
   "policy": "仅补作用说明，保留奖励、折扣、回合与原始来源；未确认的上限不猜。",
   "effects": [
     {
+      "id": "potential-canaria-life-perception",
+      "kind": "battle_potential",
+      "aliases": [
+        "生命的感知"
+      ],
+      "description": "暴击率 +10%；除自身外的我军使用必杀技后，自身暴击伤害增加5%，最多叠加5次",
+      "exclusive_to": "卡奈莉亚",
+      "source": {
+        "kind": "user_provided_screenshot",
+        "title": "生命的感知・卡奈莉亚专用",
+        "checked": "2026-12-24",
+        "reference": "游戏内黎明之舞第三段旅程事件奖励预览",
+        "text": "暴击率增加10%。除自身外的我军使用必杀技后，自身的暴击伤害增加5%。最多可叠加5次。"
+      },
+      "match_basis": "遊戲內第三段旅程事件潛質說明"
+    },
+    {
       "id": "potential-lacy-ceaseless-pen",
       "kind": "battle_potential",
       "aliases": [

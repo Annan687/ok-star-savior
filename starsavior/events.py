@@ -6,7 +6,7 @@ from .policy import NeedsReview, roman_value
 from .vision import Text, View, norm, BOTTOM
 from .snowfield import SnowfieldFlows, SNOWFIELD_STAGE
 from .activity import (ACTIVITIES, ASSAULT_BUTTON_LAYOUTS, CURRENT_EVENT_KIND, EVENT_CARD_AREA, GRID_LAYOUTS, ONSLAUGHT,
-                       ONSLAUGHT_CARD, POSITIONAL_COLUMNS)
+                       ONSLAUGHT_CARD, OVERLAP_KINDS, POSITIONAL_COLUMNS)
 from .activity_flows import ActivityFlows, logo_targets
 from .assault import ASSAULT_SWEEP_AREA, AssaultFlows
 from .assault_battle import AssaultBattleFlows
@@ -114,10 +114,27 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
         v = self.event_wait(destination, "事件列表尚未載入")
         if self.resolve_event_home(v, kind):
             return True
-        v = self.event_wait(lambda page: len(self.event_card_targets(page, kind)) == 1,
-                            f"無法確認{dict(onslaught='激戰委託', gray='灰色研究', snowfield='DISCORDANT DUET', **{k: p['name'] for k, p in ACTIVITIES.items()})[kind]}活動入口")
-        targets = self.event_card_targets(v, kind)
-        self.click(targets[0])
+        def card_ready(page):
+            targets = self.event_card_targets(page, kind)
+            if len(targets) != 1:
+                return False
+            page.event_target = targets[0]
+            page.overlap = ()
+            if kind == CURRENT_EVENT_KIND:
+                matches = {k: logo_targets(page, ACTIVITIES[k]["card_logo"], EVENT_CARD_AREA)
+                           for k in OVERLAP_KINDS}
+                if any(len(hits) > 1 for hits in matches.values()):
+                    return False
+                page.overlap = tuple(k for k, hits in matches.items() if hits)
+            return True
+
+        title = ACTIVITIES[kind]["name"] if kind in ACTIVITIES else {
+            "onslaught": "激戰委託", "gray": "灰色研究", "snowfield": "DISCORDANT DUET"}[kind]
+        v = self.event_wait(card_ready, f"無法確認{title}活動入口",
+                            stability_key=lambda page: (round(page.event_target.cx, 2), page.overlap))
+        if kind == CURRENT_EVENT_KIND:
+            self._visible_overlap = v.overlap
+        self.click(v.event_target)
         self.event_wait(lambda v: self.resolve_event_home(v, kind), "活動首頁尚未載入")
         return True
 
@@ -270,7 +287,14 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
 
     @staticmethod
     def event_rows(v, stage, layout):
-        area = (.10, .15, .70, .85) if layout in GRID_LAYOUTS else (.31, .13, .68, .95 if layout == "snowfield" else .78)
+        if layout in POSITIONAL_COLUMNS:
+            first, gap, count = POSITIONAL_COLUMNS[layout]
+            # Include the power line below the final heading, also in rows 7 and 8.
+            area = (.31, first - .05, .68, min(.97, first + gap*(count-1) + .05))
+        elif layout in GRID_LAYOUTS:
+            area = (.10, .15, .70, .85)
+        else:
+            area = (.31, .13, .68, .95 if layout == "snowfield" else .78)
         rows = [t for t in v.within(area) if EventFlows.stage_label(t, stage)]
         profile = next((p for p in ACTIVITIES.values() if (p['stage'], p['layout']) == (stage, layout)), {})
         heading = profile.get('stage_heading')
@@ -563,22 +587,7 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
         return self.reread_claim_button(v, (.757, .710, .825, .776))
 
     def claim_event_missions(self):
-        for attempt in range(5):
-            v, button = self.wait_claim_ready(self.event_claim_button,
-                "活動任務尚未載入完整一鍵領取按鈕")
-            if not v.enabled(button):
-                return
-            # The fourth submission may have completed the page. Observe its
-            # final state before reporting the limit; never send a fifth claim.
-            if attempt == 4:
-                break
-            self.click(button)
-            # The foreground game's custom cursor/glow can cover the gray
-            # claim text after a task-only claim. Move off the footer before
-            # checking the update; do not treat the covered label as disabled.
-            self.task.move_relative(.70, .68)
-            self.wait_claim_change(v, self.event_claim_button)
-        raise NeedsReview("活動一鍵領取超過正常次數")
+        self.claim_until_disabled(self.event_claim_button, 4, event=True)
 
     def gray_assault(self):
         if not self.open_event("gray"):

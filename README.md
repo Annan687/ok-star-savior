@@ -24,11 +24,11 @@ OKSS 使用 [ok-script](https://github.com/ok-oldking/ok-script) 框架與
 
 **快速連結**
 
-**v0.2.21 測試版**支援「靜待來年的回憶錄」，修正版面更新後的活動簽到辨識，並收錄三張跑馬卡。[更新紀錄](CHANGELOG.md)
+**v0.2.22 測試版**支援「軌道搜索隊第 3 小隊現場報告」，改善簽到、通行證、領獎與啟動時的前台切換，新增跑馬卡「黎明之舞」。[更新紀錄](CHANGELOG.md)
 
-[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.21/ok-star-savior-win32-Global-setup.exe) ·
+[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.22/ok-star-savior-win32-Global-setup.exe) ·
 
-[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.21) ·
+[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.22) ·
 
 [Issues](https://github.com/Annan687/ok-star-savior/issues) ·
 
@@ -78,15 +78,15 @@ OKSS 是第三方遊戲自動化工具：
 
 ### 下載
 
-**[v0.2.21 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.21)。一般使用者請下載 Global 安裝版。**
+**[v0.2.22 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.22)。一般使用者請下載 Global 安裝版。**
 
 | 檔案 | 用途 |
 
 | --- | --- |
 
-| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.21/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
+| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.22/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
 
-| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.21/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
+| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.22/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
 
 | `ok-star-savior-win32.zip` | 精簡啟動器壓縮包，不包含完整執行環境。 |
 
@@ -216,9 +216,9 @@ v0.2.2 已加入以下功能，目前已完成離線驗證，仍待實際定時�
 
 激戰委託可獨立勾選並指定關卡。活動開放時會掃蕩所選關卡的最高可掃蕩難度。本期活動未開放激戰委託，助手會自動略過。
 
-「活動襲擊」依卡片標誌尋找「靜待來年的回憶錄」，沿用雙欄八關的位置及按鈕狀態判斷。可勾選自動推進，也可在已解鎖的最高關卡使用 MAX 掃蕩。
+「活動襲擊」依標誌尋找「軌道搜索隊第 3 小隊現場報告」，以直排八關的位置與按鈕狀態判斷。可勾選自動推進，或在已解鎖的最高可掃蕩關卡使用 MAX 掃蕩。首頁放大鏡內的襲擊點數獎勵請手動領取。
 
-「活動任務」和「環形鏈路」可分開勾選，皆適用於「靜待來年的回憶錄」。環形鏈路票數非零且「全部抽取」可用時，會抽取並確認獎勵，直到票數為零。整盤完成時會更新並確認下一盤。
+「活動任務」會檢查每日任務、每日點數和特殊任務。若列表同時辨識到「靜待來年的回憶錄」，也會處理該活動。新活動沒有環形鏈路，僅在勾選鏈路且同輪已辨識到舊活動時才會處理舊活動鏈路。
 
 免費禮包依下方免費價格與購買限制定位。特別免費禮包子分頁消失時，確認商店已穩定載入便繼續普通每日／每週／每月禮包，不再被其他活動分頁的滾動名稱阻擋；購買視窗仍須確認總價免費。
 
@@ -246,7 +246,7 @@ OKSS 會優先停止流程並保留除錯資訊，
 
 天氣事件核對「晴朗、打雷、濃霧、熱帶夜晚、暴雪」，保留雷雨／大霧舊名，不依賴日期或「今日天氣」前綴。已移除「事件查詢」與卡片查詢視窗，事件資料保留在包內供浮窗使用。
 
-卡片資料以提供的新版圖片為準；收錄 49 張來源卡、48 筆有選擇分支的卡片事件。本版新增「褪色之夢」、「永不落幕之舞」和「獻給你的題詞」，其中萊希的「不息之筆」效果已與官方公告核對。新卡尚待實機觸發驗證。同名事件同時顯示兩張卡的效果與縮寫，不讀卡面或日期。提示統一使用「專注／保護」，隱藏金幣、道具消耗及體力扣除資訊，保留獎勵與其他效果；同事件首次顯示後固定提示位置。
+目前收錄 50 張卡、50 筆有選擇分支的卡片事件。本版新增卡奈莉亞「黎明之舞」，前兩段依表格上下順序對應選項 1、2，尚待實機確認。同名事件同時顯示兩張卡的效果與縮寫，不讀卡面或日期。提示統一使用「專注／保護」，隱藏金幣、道具消耗及體力扣除資訊，保留獎勵與其他效果；同事件首次顯示後固定提示位置。
 
 此任務只提供效果提示，不代選、不消耗資源，也不加入日課或計劃任務。使用 F9 暫停／繼續，或任務停止按鈕關閉。請先停止小幫手再執行同一 OKSS 程序內的日課。遊戲失焦或最小化時浮窗隱藏；建議視窗／無邊框模式，獨佔全螢幕不保證支援。
 
@@ -560,7 +560,7 @@ Star Savior：目前遊戲版本
 
 | --- | --- |
 
-| 活動掃蕩 | v0.2.21 實機確認「靜待來年的回憶錄」從第 II 關自動推進到第 IV 關。新活動的 MAX 掃蕩沿用按鈕狀態判斷，流程已通過離線測試。 |
+| 活動掃蕩 | v0.2.22 實機確認「軌道搜索隊第 3 小隊現場報告」從第 I 關推進到第 III 關，零票時停止，領完 120 點每日獎勵與已完成的特殊任務獎勵。 |
 
 | 日課流程 | v0.2.18 已在單一帳號分段續跑完成 20 項日課。實機確認啟示錄商店購買、公會任務及通行證流程，並完成兩個活動及激戰委託的免費票。相關辨識已用三種解析度的實機截圖回放。[修正內容](CHANGELOG.md) |
 
@@ -578,7 +578,7 @@ Star Savior：目前遊戲版本
 
 - 安裝版排程、不同任務組合及長期跨日穩定性；目前完整啟動至關閉的排程實测限本機原始碼版的五項自訂流程。
 
-- 「靜待來年的回憶錄」後段關卡、實際 MAX 掃蕩、環形鏈路整盤更新和新版簽到自動領取。
+- 新活動後段關卡、實際 MAX 掃蕩、新版簽到領獎及跨日完整日課。若執行途中遊戲失去前台，請手動切回遊戲並確認進度。
 
 - 完整安裝精靈、乾淨 Windows 環境及第二台電腦的安裝與執行。
 
@@ -686,7 +686,7 @@ OKSS 自有程式碼的授權尚待確認，目前未提供根目錄 `LICENSE`�
 
 ## 📌 專案狀態
 
-目前提供 `v0.2.21` 測試版。各項驗證進度見上方「目前測試狀態」。
+目前提供 `v0.2.22` 測試版。各項驗證進度見上方「目前測試狀態」。
 
 歡迎透過 [Issues](https://github.com/Annan687/ok-star-savior/issues) 提供不同環境的測試結果與問題紀錄。
 

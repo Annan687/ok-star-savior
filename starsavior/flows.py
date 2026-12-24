@@ -8,7 +8,9 @@ import time
 
 from .engine import Engine, GUILD_SHOP_CLOSE_AREA, PASS_CATEGORIES, PURCHASE_TITLE_AREA, SPECIAL_PASS, SUPPORT_PASSES
 from .events import EventFlows
-from .checkin import december_checkin_rewards, december_checkin_tabs, december_selected_checkin
+from .activity import CURRENT_EVENT_KIND
+from .checkin import (calendar_footer, calendar_page, december_checkin_rewards,
+                      december_checkin_tabs, december_selected_checkin)
 from .policy import FARM, TIMED, NeedsReview, is_free, exact_challenge, fraction
 from .vision import norm, Text, View, FULL, TOP, BOTTOM, CENTER, RIGHT, LEFT
 
@@ -48,7 +50,7 @@ class DailyFlows(EventFlows, Engine):
             return
         phase = self.boot_phase(v)
         title = self.title_start_button(v)
-        login_popup = v.has("LOGINBONUS", "登入獎勵", "勤紀錄", "簽到簿", "300日紀念")
+        login_popup = (v.has("LOGINBONUS", "登入獎勵", "勤紀錄") or calendar_page(v))
         if not phase and title is None and not login_popup:
             return  # Existing in-game pages retain their own navigation rules.
         deadline = time.monotonic() + 180
@@ -70,7 +72,7 @@ class DailyFlows(EventFlows, Engine):
                 return
             phase = self.boot_phase(v) or "等待登入入口"
             title = self.title_start_button(v)
-            login_popup = v.has("LOGINBONUS", "登入獎勵", "勤紀錄", "簽到簿", "300日紀念")
+            login_popup = (v.has("LOGINBONUS", "登入獎勵", "勤紀錄") or calendar_page(v))
         self.task.info_set("目前項目", "等待登入並進入大廳")
         self.startup(claim_login=claim_login)
 
@@ -107,7 +109,7 @@ class DailyFlows(EventFlows, Engine):
                 unknown_since = None
                 continue
             if not notice and not animation_dialog and (self.is_lobby(v) or self.is_menu(v)):
-                return "已到大廳"
+                return "已到大廳" + getattr(self, "_checkin_note", "")
             if v.has("LOGINBONUS", "登入獎勵", "勤紀錄"):
                 handled_pages += 1
                 unknown_since = None
@@ -127,10 +129,15 @@ class DailyFlows(EventFlows, Engine):
                 handled_pages += 1
                 unknown_since = None
                 if claim_login:
-                    self.handle_december_checkin()
+                    self.handle_december_checkin(defer_unknown=True)
                 else:
                     self.close_event_checkin()
-            elif v.has("簽到簿", "300日紀念"):
+            elif calendar_footer(v) and calendar_page(v):
+                # Never try a generic colored rectangle on an unknown layout.
+                self.defer_calendar(claim_login)
+                handled_pages += 1
+                unknown_since = None
+            elif calendar_page(v):
                 handled_pages += 1
                 unknown_since = None
                 if not claim_login:
@@ -167,7 +174,15 @@ class DailyFlows(EventFlows, Engine):
                 continue
         raise NeedsReview("登入彈窗／進場仍未完成，未開始後續日課")
 
-    def handle_december_checkin(self):
+    def defer_calendar(self, claim_login=True):
+        self.event_wait(lambda page: calendar_footer(page) and calendar_page(page),
+                        "未確認簽到頁，未點擊關閉")
+        self.close_event_checkin()
+        if claim_login:
+            self._checkin_note = "；簽到獎勵未確認，待手動補領"
+            self.task.log_warning(self._checkin_note[1:])
+
+    def handle_december_checkin(self, *, defer_unknown=False):
         def ready(page):
             tabs = december_checkin_tabs(page, self.reread_claim_button)
             active = december_selected_checkin(page, tabs)
@@ -190,8 +205,14 @@ class DailyFlows(EventFlows, Engine):
             name, target, claim = page.checkin_action
             return (name, round(target.cx, 2), round(target.cy, 2), claim) if target else (name,)
 
-        v = self.event_wait(ready, "活動簽到的分頁或可領獎勵尚未穩定",
-                            stability_key=action_key)
+        try:
+            v = self.event_wait(ready, "活動簽到的分頁或可領獎勵尚未穩定",
+                                stability_key=action_key)
+        except NeedsReview:
+            # Only defer before submitting. A failed confirmation must surface.
+            if not defer_unknown:
+                raise
+            return self.defer_calendar()
         name, target, claim = v.checkin_action
         if target is None:
             self.close_event_checkin()
@@ -262,7 +283,7 @@ class DailyFlows(EventFlows, Engine):
 
     def close_event_checkin(self):
         v = self.see()
-        if not v.has("簽到簿", "300日紀念"):
+        if not calendar_page(v):
             return
         # User-confirmed full-screen calendar corner, relative to the game
         # client (excluding its title bar). Artwork can hide the X contour.
@@ -270,7 +291,7 @@ class DailyFlows(EventFlows, Engine):
         absent = 0
         for _ in range(30):
             v = self.see()
-            absent = 0 if v.has("簽到簿", "300日紀念") else absent + 1
+            absent = 0 if calendar_page(v) else absent + 1
             if absent >= 3:
                 return
             self.task.sleep(.4)
@@ -283,7 +304,8 @@ class DailyFlows(EventFlows, Engine):
     def monthly_expiry_cancel(self, v):
         if not self.login_notice_present(v):
             return None
-        area = (.259, .475, .736, .513)
+        # The expired offer wraps onto two lines around the old reminder.
+        area = (.259, .45, .736, .54)
         products = ("30天星光石補給商品", "30天意志力補給商品")
 
         def product_in(view, region):
@@ -291,8 +313,15 @@ class DailyFlows(EventFlows, Engine):
             # the variable remaining-days sentence (剩餘/剩馀 often loses strokes).
             text = "".join(t.key for t in sorted(view.within(region), key=lambda t: (t.y, t.x)))
             found = [p for p in products if norm(p) in text]
-            return found[0] if (len(found) == 1 and norm("是否前往購買商品以更新") in text
-                                and norm("期限") in text) else None
+            if len(found) != 1:
+                return None
+            if norm("是否前往購買商品以更新") in text and norm("期限") in text:
+                return found[0]
+            expired = norm(f"您購買的{found[0]}已到期")
+            renew = norm("是否前往重新購買商品")
+            if re.fullmatch(rf"{expired}!?{renew}\??", text):
+                return found[0]
+            return None
 
         product = product_in(v, area)
         if product is None:
@@ -336,7 +365,7 @@ class DailyFlows(EventFlows, Engine):
             other = self.monthly_expiry_cancel(v) if self.login_notice_present(v) else None
             changed = (other is not None and other[0] != product) or (
                 not self.login_notice_present(v) and (self.is_lobby(v) or self.is_menu(v)
-                or v.has("LOGINBONUS", "登入獎勵", "勤紀錄", "簽到簿", "300日紀念")))
+                or (v.has("LOGINBONUS", "登入獎勵", "勤紀錄") or calendar_page(v))))
             stable = stable + 1 if changed else 0
             if stable >= 3:
                 return True
@@ -1499,7 +1528,7 @@ class DailyFlows(EventFlows, Engine):
         return self.current_activity_assaults()
 
     def event_missions(self):
-        return self.activity_missions()
+        return self.run_activities((CURRENT_EVENT_KIND,), self.activity_missions)
 
     def missions(self):
         self.menu("任務")
@@ -1664,39 +1693,72 @@ class DailyFlows(EventFlows, Engine):
     def passes(self):
         self.menu("通行證")
         v = self.event_wait(lambda page: self.support_pass_tabs(page) or self.special_pass_page(page)
-                            or page.has("支援通行證", area=PASS_CATEGORIES, contains=False),
+                            or page.has("支援通行證", area=PASS_CATEGORIES, contains=False)
+                            or self.breakthrough_page(page),
                             "通行證分頁尚未載入")
-        has_special = v.has("特別通行證", area=PASS_CATEGORIES, contains=False)
-        if has_special:
+        checked = []
+        if v.has("特別通行證", area=PASS_CATEGORIES, contains=False):
             if not self.special_pass_page(v):
                 self.tap("特別通行證", area=PASS_CATEGORIES)
                 self.event_wait(self.special_pass_page, "特別通行證尚未載入")
             self.claim_all(labels=("任務一鍵領取",))
             self.claim_pass(SPECIAL_PASS)
+            checked.append("特別通行證")
             v = self.see()
-        if not self.support_pass_tabs(v):
-            if has_special and not v.has("支援通行證", area=PASS_CATEGORIES, contains=False):
-                # The collapsed category icon can merge into its OCR label.
-                button = self.reread_claim_button(v, (.055, .263, .165, .322), ("支援通行證",))
-                if button is None:
-                    raise NeedsReview("支援通行證入口局部重讀仍無法確認")
-                self.click(button)
-            else:
+        direct_breakthrough = self.breakthrough_page(v)
+        if not direct_breakthrough and not self.support_pass_tabs(v):
+            if v.has("支援通行證", area=PASS_CATEGORIES, contains=False):
                 self.tap("支援通行證", area=PASS_CATEGORIES)
-            self.event_wait(self.support_pass_tabs, "支援通行證子分頁尚未載入")
-        self.claim_all(labels=("任務一鍵領取",))
-        for name in SUPPORT_PASSES:
-            self.claim_pass(name)
-        self.open_breakthrough_pass()
+            else:
+                # With support retired, breakthrough occupies the very same
+                # slot. Require its positive label, not a missing support OCR.
+                button = self.pass_below_special(v)
+                if button is None:
+                    raise NeedsReview("特別通行證下方分類未確認")
+                if button.key == norm("突破通行證"):
+                    def stable_breakthrough(page):
+                        page.breakthrough_target = self.pass_below_special(page)
+                        return (page.breakthrough_target is not None
+                                and page.breakthrough_target.key == norm("突破通行證"))
+                    v = self.event_wait(stable_breakthrough, "突破通行證位置尚未穩定")
+                    button = v.breakthrough_target
+                    direct_breakthrough = True
+                    checked.append("支援通行證未開放")
+                self.click(button)
+            if not direct_breakthrough:
+                self.event_wait(self.support_pass_tabs, "支援通行證子分頁尚未載入")
+        if not direct_breakthrough:
+            self.claim_all(labels=("任務一鍵領取",))
+            for name in SUPPORT_PASSES:
+                self.claim_pass(name)
+            checked.append("三種支援通行證")
+            self.open_breakthrough_pass()
         v = self.event_wait(self.breakthrough_pass_names, "未辨識到突破通行證子分頁",
                             stability_key=lambda page: tuple(map(norm, self.breakthrough_pass_names(page))))
         for name in self.breakthrough_pass_names(v):
             self.claim_pass(name)
-        return ("特別通行證、" if has_special else "") + "三種支援通行證與所有可見突破通行證已檢查"
+        checked.append("可見突破通行證")
+        return "、".join(checked) + "已檢查"
+
+    def pass_below_special(self, v):
+        if (not self.special_pass_page(v)
+                or v.has("支援通行證", area=PASS_CATEGORIES, contains=False)
+                or v.has("REWARD", "確認", "取消", area=CENTER, contains=False)):
+            return None
+        area = (.055, .263, .165, .322)
+        labels = ("支援通行證", "突破通行證")
+        hits = v.find(*labels, area=area, contains=False)
+        if len(hits) > 1:
+            raise NeedsReview("通行證分類不唯一")
+        return hits[0] if hits else self.reread_claim_button(v, area, labels)
+
+    def breakthrough_page(self, v):
+        return any(v.has(name, area=(.27, .14, .79, .35), contains=False)
+                   for name in self.breakthrough_pass_names(v))
 
     @staticmethod
     def breakthrough_pass_names(v):
-        return [t.text for t in sorted(v.within((.035, .25, .17, .75)), key=lambda t: t.cy)
+        return [t.text for t in sorted(v.within((.035, .18, .17, .75)), key=lambda t: t.cy)
                 if ("通行证" in t.key and "VOL" in t.key)
                 or re.fullmatch(r"作战突破路条VOL\.?[0-9]+", t.key)]
 

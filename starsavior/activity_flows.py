@@ -94,11 +94,18 @@ class ActivityFlows:
         return result
 
     def current_activity_assaults(self):
+        return self.run_activities(CURRENT_ASSAULT_KINDS, self.activity_assault)
+
+    def run_activities(self, kinds, action):
+        # The primary entry populates _visible_overlap when the verified
+        # event list is opened. Never route by index or a saved user label.
+        pending = list(kinds)
         results, failures = [], []
-        for index, kind in enumerate(CURRENT_ASSAULT_KINDS):
+        for index, kind in enumerate(pending):
             name = ACTIVITIES[kind]['name']
+            failed = False
             try:
-                result = self.activity_assault(kind)
+                result = action(kind)
                 # The global Event menu is disabled; there is no second
                 # entry to search. A missing individual card raises instead.
                 if index == 0 and result == EVENT_ASSAULT_CLOSED:
@@ -106,13 +113,15 @@ class ActivityFlows:
                 results.append(f'{name}：{result}')
             except NeedsReview as exc:
                 failures.append(f'{name}：{exc}')
-                # Another event has its own tickets. Continue only from a
-                # recognized navigation page, never a result or submit modal.
-                if index + 1 < len(CURRENT_ASSAULT_KINDS):
-                    state = self.event_navigation_state(self.see())
-                    if state not in ('list', 'stage', 'onslaught', *ACTIVITIES):
-                        failures.append('畫面尚未返回可確認的活動頁，未切換下一個活動')
-                        break
+                failed = True
+            if kind == CURRENT_EVENT_KIND:
+                pending.extend(k for k in getattr(self, '_visible_overlap', ()) if k not in pending)
+            # Independent tickets, but never navigate away from an unknown modal.
+            if failed and index + 1 < len(pending):
+                state = self.event_navigation_state(self.see())
+                if state not in ('list', 'stage', 'onslaught', *ACTIVITIES):
+                    failures.append('畫面尚未返回可確認的活動頁，未切換下一個活動')
+                    break
         if failures:
             raise NeedsReview('；'.join([*results, *failures]))
         return '；'.join(results)
@@ -128,7 +137,13 @@ class ActivityFlows:
         self.event_wait(lambda v: self.resolve_event_home(v, kind), '領獎後未回到活動首頁')
         return '活動每日、點數及特殊任務獎勵已檢查'
 
-    def activity_orbital(self, kind=CURRENT_EVENT_KIND):
+    def activity_orbital(self, kind=None):
+        if kind is None:
+            kinds = (CURRENT_EVENT_KIND, *getattr(self, '_visible_overlap', ()))
+            enabled = [k for k in kinds if ACTIVITIES[k].get('orbital_enabled', True)]
+            if not enabled:
+                return '本期活動不執行環形鏈路'
+            return '；'.join(self.activity_orbital(k) for k in enabled)
         if ACTIVITIES[kind].get('orbital_enabled') is False:
             return '本期活動不執行環形鏈路'
         self._orbital_kind = kind

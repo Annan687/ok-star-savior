@@ -4,7 +4,9 @@ Update its display name together with the observed navigation and reward flows
 when supporting a new activity. A renamed label alone is not new-event support.
 """
 
-CURRENT_EVENT_KIND = "memoirs"
+CURRENT_EVENT_KIND = "report"
+# Process the retiring event only when its own card is still on the list.
+OVERLAP_KINDS = ("memoirs",)
 CURRENT_ASSAULT_KINDS = (CURRENT_EVENT_KIND,)
 ONSLAUGHT = ("封閉的心象", "異形的攻勢", "虛假的契約")
 ONSLAUGHT_CARD = "onslaught-list.png"
@@ -12,6 +14,7 @@ EVENT_CARD_AREA = (.35, .55, .95, .82)
 POSITIONAL_GRIDS = ("journey_grid", "memoirs_grid")
 GRID_LAYOUTS = ("grid", "pink_grid", *POSITIONAL_GRIDS)
 POSITIONAL_COLUMNS = {
+    "report_column": (.189, .102, 8),
     "exile_column": (.189, .102, 5),
     "onslaught_column": (.189, .102, 6),
 }
@@ -19,6 +22,24 @@ ASSAULT_BUTTON_LAYOUTS = (*POSITIONAL_GRIDS, *POSITIONAL_COLUMNS)
 
 # Per-event evidence and layout; submission/claim logic stays shared.
 ACTIVITIES = {
+    "report": {
+        "name": "軌道搜索隊第3小隊現場報告",
+        "stage": "隔離失敗：代號紅", "layout": "report_column",
+        "stage_heading": ("襲擊", (.07, .87, .14, .96)),
+        "card_logo": "report-list.png", "home_logo": "report-home.png",
+        "home_logo_area": (.05, .28, .33, .53),
+        "links": {
+            "故事": (.095, .845, .158, .935),
+            "襲擊": (.215, .845, .28, .935),
+            "挑戰": (.34, .845, .40, .935),
+            "任務": (.46, .845, .53, .935),
+            "商店": (.58, .845, .65, .935),
+        },
+        "read_tickets_on_stage": True,
+        "mission_close_light": 235,
+        "orbital_enabled": False,
+        "onslaught_enabled": False,
+    },
     "memoirs": {
         "name": "靜待來年的回憶錄",
         "onslaught_enabled": False,

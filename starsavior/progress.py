@@ -3,21 +3,21 @@ import hashlib
 import json
 from datetime import date
 from pathlib import Path
-from .activity import CURRENT_ASSAULT_NAMES, CURRENT_EVENT_NAME
+from .activity import ACTIVITIES, CURRENT_ASSAULT_NAMES, CURRENT_EVENT_NAME, OVERLAP_KINDS
 from .policy import NeedsReview
 
 PATH = Path('runs/home-progress.json')
 
 
-def signature(config):
+def signature(config, *, previous_event=None):
     values = {key: config.get(key, '略過') for key in
               ('體力刷關', '限時據點關卡')}
     selected = set(config['執行項目'])
     if '激戰委託' in selected:
         values['激戰委託關卡'] = config.get('激戰委託關卡', '略過')
     values['執行項目'] = sorted(selected)
-    values['活動'] = CURRENT_EVENT_NAME
-    values['刷票活動'] = CURRENT_ASSAULT_NAMES
+    values['活動'] = previous_event or CURRENT_EVENT_NAME
+    values['刷票活動'] = previous_event or CURRENT_ASSAULT_NAMES
     # Disabled is the original sweep-only behavior and retains old checkpoints.
     # Enabling progression must not inherit an already-completed sweep step.
     if config.get('襲擊自動推進', False) is True:
@@ -33,6 +33,9 @@ class HomeProgress:
         self.path = Path(path) if path is not None else PATH
         self.day = today or date.today().isoformat()
         self.signature = signature(config)
+        # Only accept an exact config match from a supported single-event predecessor.
+        self.previous_signatures = {signature(config, previous_event=ACTIVITIES[k]['name'])
+                                    for k in OVERLAP_KINDS}
         self.selected = set(config['執行項目'])
         self.data = None
 
@@ -44,7 +47,7 @@ class HomeProgress:
             if not isinstance(data, dict) or data.get('schema') != 1:
                 raise ValueError('schema')
             if (data.get('day') != self.day or data.get('scope') not in ('home', 'schedule')
-                    or data.get('signature') != self.signature
+                    or data.get('signature') not in {self.signature, *self.previous_signatures}
                     or data.get('finished') is True):
                 return None
             if (data.get('finished') is not False or not isinstance(data.get('done'), dict)
@@ -53,6 +56,9 @@ class HomeProgress:
                     or data.get('current') not in self.selected | {None}
                     or not isinstance(data.get('detail'), str)):
                 raise ValueError('checkpoint')
+            if data['signature'] != self.signature:
+                for step in ('活動襲擊', '活動任務', '環形鏈路', '激戰委託'):
+                    data['done'].pop(step, None)
             return data
         except (OSError, ValueError, TypeError) as error:
             raise NeedsReview('續跑紀錄無法讀取；請檢查紀錄，或按「重新開始」跑新一輪') from error
