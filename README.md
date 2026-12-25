@@ -24,11 +24,11 @@ OKSS 使用 [ok-script](https://github.com/ok-oldking/ok-script) 框架與
 
 **快速連結**
 
-**v0.2.22 測試版**支援「軌道搜索隊第 3 小隊現場報告」，改善簽到、通行證、領獎與啟動時的前台切換，新增跑馬卡「黎明之舞」。[更新紀錄](CHANGELOG.md)
+**v0.2.23 測試版**改善日課執行中失去前台時的恢復機制，修正特別免費禮包已領取後仍誤報失敗的問題。[更新紀錄](CHANGELOG.md)
 
-[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.22/ok-star-savior-win32-Global-setup.exe) ·
+[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.23/ok-star-savior-win32-Global-setup.exe) ·
 
-[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.22) ·
+[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.23) ·
 
 [Issues](https://github.com/Annan687/ok-star-savior/issues) ·
 
@@ -46,7 +46,7 @@ OKSS 是第三方遊戲自動化工具：
 
 - 主要透過畫面辨識與前台滑鼠輸入操作。
 
-- 執行期間 Star Savior 必須保持在前台。
+- 執行期間 Star Savior 必須保持在前台。 短暫失焦時日課會嘗試切回遊戲。若 30 秒內無法恢復，請確認畫面後按「開始日課」續跑。
 
 - 執行期間請不要移動滑鼠、操作其他視窗或改變遊戲視窗大小。
 
@@ -78,15 +78,15 @@ OKSS 是第三方遊戲自動化工具：
 
 ### 下載
 
-**[v0.2.22 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.22)。一般使用者請下載 Global 安裝版。**
+**[v0.2.23 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.23)。一般使用者請下載 Global 安裝版。**
 
 | 檔案 | 用途 |
 
 | --- | --- |
 
-| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.22/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
+| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.23/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
 
-| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.22/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
+| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.23/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
 
 | `ok-star-savior-win32.zip` | 精簡啟動器壓縮包，不包含完整執行環境。 |
 
@@ -220,7 +220,7 @@ v0.2.2 已加入以下功能，目前已完成離線驗證，仍待實際定時�
 
 「活動任務」會檢查每日任務、每日點數和特殊任務。若列表同時辨識到「靜待來年的回憶錄」，也會處理該活動。新活動沒有環形鏈路，僅在勾選鏈路且同輪已辨識到舊活動時才會處理舊活動鏈路。
 
-免費禮包依下方免費價格與購買限制定位。特別免費禮包子分頁消失時，確認商店已穩定載入便繼續普通每日／每週／每月禮包，不再被其他活動分頁的滾動名稱阻擋；購買視窗仍須確認總價免費。
+免費禮包依下方免費價格與購買限制定位。特別免費禮包子分頁消失時，確認商店已穩定載入便繼續普通每日／每週／每月禮包，不再被其他活動分頁的滾動名稱阻擋；購買視窗仍須確認總價免費。 特別禮包的文字位置略有變動時，仍會比對同一格商品的領取狀態。
 
 遇到無法辨識或不確定的畫面時，
 
@@ -560,7 +560,7 @@ Star Savior：目前遊戲版本
 
 | --- | --- |
 
-| 活動掃蕩 | v0.2.22 實機確認「軌道搜索隊第 3 小隊現場報告」從第 I 關推進到第 III 關，零票時停止，領完 120 點每日獎勵與已完成的特殊任務獎勵。 |
+| 活動掃蕩 | v0.2.22 實機確認「軌道搜索隊第 3 小隊現場報告」從第 I 關推進到第 III 關，零票時停止，領完 120 點每日獎勵與已完成的特殊任務獎勵。v0.2.23 實機通過第 IV 至 VI 關，確認免費票已用完。 |
 
 | 日課流程 | v0.2.18 已在單一帳號分段續跑完成 20 項日課。實機確認啟示錄商店購買、公會任務及通行證流程，並完成兩個活動及激戰委託的免費票。相關辨識已用三種解析度的實機截圖回放。[修正內容](CHANGELOG.md) |
 
@@ -578,7 +578,7 @@ Star Savior：目前遊戲版本
 
 - 安裝版排程、不同任務組合及長期跨日穩定性；目前完整啟動至關閉的排程實测限本機原始碼版的五項自訂流程。
 
-- 新活動後段關卡、實際 MAX 掃蕩、新版簽到領獎及跨日完整日課。若執行途中遊戲失去前台，請手動切回遊戲並確認進度。
+- 新活動第 VII、VIII 關、實際 MAX 掃蕩、新版簽到領獎、跨日完整日課及失焦後的實機恢復。
 
 - 完整安裝精靈、乾淨 Windows 環境及第二台電腦的安裝與執行。
 
@@ -686,7 +686,7 @@ OKSS 自有程式碼的授權尚待確認，目前未提供根目錄 `LICENSE`�
 
 ## 📌 專案狀態
 
-目前提供 `v0.2.22` 測試版。各項驗證進度見上方「目前測試狀態」。
+目前提供 `v0.2.23` 測試版。各項驗證進度見上方「目前測試狀態」。
 
 歡迎透過 [Issues](https://github.com/Annan687/ok-star-savior/issues) 提供不同環境的測試結果與問題紀錄。
 

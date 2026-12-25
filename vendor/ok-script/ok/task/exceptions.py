@@ -14,6 +14,10 @@ class WaitFailedException(Exception):
     pass
 
 
+class ForegroundLost(Exception):
+    """The foreground-only task cannot safely continue sending input."""
+
+
 class CaptureException(Exception):
     pass
 

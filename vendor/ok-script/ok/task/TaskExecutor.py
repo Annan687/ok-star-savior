@@ -337,8 +337,8 @@ class TaskExecutor:
             if self.exit_event.is_set():
                 logger.info("sleep Exit event set. Exiting early.")
                 sys.exit(0)
-            if not (self.paused or (
-                    self.current_task is not None and self.current_task.paused) or self.interaction is None or not self.interaction.should_capture()):
+            paused = self.paused or (self.current_task is not None and self.current_task.paused)
+            if not paused and self.interaction is not None and self.interaction.should_capture():
                 to_sleep = self.pause_end_time - time.time()
                 if to_sleep <= 0:
                     return
@@ -346,7 +346,13 @@ class TaskExecutor:
                     to_sleep = min(to_sleep, next_sleep_check)
                 self._wait_for_activity(to_sleep)
             else:
-                self._wait_for_activity(0.1)
+                # A foreground-only driver can block here even inside next_frame.
+                # Let opted-in tasks recover without bypassing a manual pause.
+                recover = getattr(self.current_task, "recover_foreground", None)
+                if not paused and callable(recover) and self.is_executor_thread():
+                    recover()
+                else:
+                    self._wait_for_activity(0.1)
 
     def _wake_executor(self):
         condition = getattr(self, '_wake_condition', None)

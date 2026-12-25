@@ -98,6 +98,10 @@ class AboutTab(Tab):
 
     def check_for_updates(self):
         if self.update_card is not None:
+            # Source launches lack the PyAppify launcher required by get_version_list.
+            module = getattr(self.update_card, "pyappify_module", None)
+            if getattr(module, "pyappify_version", True) is None:
+                return
             self.update_card.check_for_updates()
 
     def _startup_version_change_title(self, version_change):

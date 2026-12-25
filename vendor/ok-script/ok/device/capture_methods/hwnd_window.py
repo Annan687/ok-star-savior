@@ -138,6 +138,8 @@ class HwndWindow:
         logger.warning(f'bring_to_front failed: {", ".join(errors)}')
         return False
 
+    _restoring_hwnd = None
+
     def restore_for_startup(self, hwnd, exe):
         """Recover a covered, windowed game without sending keys or clicks."""
         try:
@@ -162,13 +164,17 @@ class HwndWindow:
                     or win32gui.GetForegroundWindow() != foreground):
                 return
             logger.info(f'Startup focus recovery: minimizing and restoring {hwnd} once')
+            self._restoring_hwnd = hwnd
             try:
-                win32gui.ShowWindow(hwnd, win32con.SW_MINIMIZE)
-                self.app_exit_event.wait(.22)
+                try:
+                    win32gui.ShowWindow(hwnd, win32con.SW_MINIMIZE)
+                    self.app_exit_event.wait(.22)
+                finally:
+                    # Restore even if stopped or the capture thread lost the window.
+                    if win32gui.IsWindow(hwnd) and win32process.GetWindowThreadProcessId(hwnd) == owner:
+                        win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
             finally:
-                # Restore even if stopped or the capture thread lost the window.
-                if win32gui.IsWindow(hwnd) and win32process.GetWindowThreadProcessId(hwnd) == owner:
-                    win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
+                self._restoring_hwnd = None
             if (not self.app_exit_event.wait(.3) and self.hwnd == hwnd
                     and win32gui.IsWindow(hwnd) and win32process.GetWindowThreadProcessId(hwnd) == owner
                     and win32gui.GetForegroundWindow() != hwnd):
@@ -272,6 +278,8 @@ class HwndWindow:
         )
 
     def do_update_window_size(self):
+        if self._restoring_hwnd is not None and self._restoring_hwnd == self.hwnd:
+            return
         if self.device_manager and getattr(self.device_manager, 'capture_method', None):
             from ok.device.capture_methods.browser import BrowserCaptureMethod
             if isinstance(self.device_manager.capture_method, BrowserCaptureMethod):
@@ -320,8 +328,14 @@ class HwndWindow:
                 exists = win32gui.IsWindow(self.hwnd)
                 if exists:
                     visible = self.is_foreground()
+                    # An intentional minimize/restore must not latch the executor's
+                    # off-screen pause or publish temporary -32000 coordinates.
+                    if self._restoring_hwnd == self.hwnd:
+                        return
                     x, y, window_width, window_height, width, height, scaling = get_window_bounds(
                         self.hwnd)
+                    if self._restoring_hwnd == self.hwnd:
+                        return
                     client_width, client_height = width, height
                     if self.frame_aspect_ratio != 0 and height != 0:
                         window_ratio = width / height

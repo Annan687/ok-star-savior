@@ -1,5 +1,5 @@
 from ok import BaseTask
-from ok.task.exceptions import TaskDisabledException, FinishedException, CaptureException
+from ok.task.exceptions import TaskDisabledException, FinishedException, CaptureException, ForegroundLost
 from qfluentwidgets import FluentIcon
 
 from .engine import Engine
@@ -72,6 +72,10 @@ class DailyTask(BaseTask):
             "Exit After Task": "全部勾選項目成功結束後，關閉遊戲與 OKSS；失敗或手動停止時不執行。",
         })
 
+    def recover_foreground(self):
+        from .foreground import recover_foreground
+        recover_foreground(self)
+
     def load_config(self):
         super().load_config()
         self.config["執行項目"] = migrate_event_selection(self.config["執行項目"])
@@ -137,12 +141,12 @@ class DailyTask(BaseTask):
                 if progress:
                     progress.completed(name, detail)
             except Exception as error:
-                detail = str(error) if isinstance(error, NeedsReview) else f"{type(error).__name__}: {error}"
+                detail = str(error) if isinstance(error, (NeedsReview, ForegroundLost)) else f"{type(error).__name__}: {error}"
                 if progress:
                     progress.interrupted(detail)
                 status = "需校正／尚未完成" if isinstance(error, NeedsReview) else "執行失敗"
                 engine.record(status, detail)
-                if isinstance(error, (TaskDisabledException, FinishedException, CaptureException)) or not self.enabled:
+                if isinstance(error, (TaskDisabledException, FinishedException, CaptureException, ForegroundLost)) or not self.enabled:
                     self.info_set("執行狀態", "執行失敗" if self.enabled else "已停止")
                     raise
                 engine.save(detail)

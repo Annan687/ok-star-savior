@@ -3,6 +3,7 @@ import time
 from ok.device.capture_methods.base import BaseCaptureMethod
 from ok.device.interaction_methods.base import BaseInteraction
 from ok.util.logger import Logger
+from ok.task.exceptions import ForegroundLost
 from ok.util.process import is_admin
 
 logger = Logger.get_logger(__name__)
@@ -144,8 +145,7 @@ class PynputInteraction(BaseInteraction):
         from pynput import mouse
         super().click(x, y, name=name)
         if not self.clickable():
-            logger.info(f"window in background, not clickable")
-            return
+            raise ForegroundLost("點擊前遊戲失去前台，未按下滑鼠，請確認畫面後續跑")
 
         controller = mouse.Controller()
         current_pos = None
@@ -159,6 +159,8 @@ class PynputInteraction(BaseInteraction):
             time.sleep(0.02)
 
         button = self.get_mouse_button(key)
+        if not self.clickable():
+            raise ForegroundLost("移動滑鼠後遊戲失去前台，未按下滑鼠，請確認畫面後續跑")
         controller.press(button)
         time.sleep(down_time)
         controller.release(button)

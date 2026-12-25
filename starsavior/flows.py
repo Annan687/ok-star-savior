@@ -669,12 +669,19 @@ class DailyFlows(EventFlows, Engine):
         if not limits:
             return None
         candidates, states = [], []
-        for limit in sorted(limits, key=lambda t: (round(t.cy, 1), t.cx)):
+        # The second row is centered around .85. Rounding its OCR boxes
+        # split one row in two and changed the order from frame to frame.
+        rows = []
+        for limit in sorted(limits, key=lambda t: t.cy):
+            if not rows or limit.cy - rows[-1][0].cy > .04:
+                rows.append([])
+            rows[-1].append(limit)
+        for limit in (token for row in rows for token in sorted(row, key=lambda t: t.cx)):
             # Observed 900p cards: price is below the purchase limit and name.
             # Follow each card's position, including the leftmost column.
             area = (limit.cx-.065, limit.cy+.065, limit.cx+.065, min(.99, limit.cy+.125))
             card = (limit.cx-.065, max(.20, limit.cy-.26), limit.cx+.065, area[3])
-            key = (round(limit.cx, 2), round(limit.cy, 2))
+            key = (limit.cx, limit.cy)
             if v.has("SOLDOUT", area=card, contains=False) or re.search(norm("購買") + r"0/\d", limit.key):
                 states.append((key, "sold"))
                 continue
@@ -695,16 +702,25 @@ class DailyFlows(EventFlows, Engine):
         return tuple(states), candidates
 
     def claim_special_free_cards(self):
+        # Small OCR shifts across a rounding boundary must neither restart
+        # the stability check nor turn a submitted card into a new target.
+        def same_slot(a, b):
+            return abs(a[0] - b[0]) < .02 and abs(a[1] - b[1]) < .02
+
         claimed = set()
         for _ in range(11):
             previous, stable = None, 0
             for _ in range(30):
                 result = self.special_free_prices(self.see())
                 signature, candidates = result if result is not None else (None, [])
-                stable = stable + 1 if signature is not None and signature == previous else (1 if signature else 0)
-                previous = signature
+                if (signature and previous and len(signature) == len(previous)
+                        and all(state == old_state and same_slot(key, old_key)
+                                for (key, state), (old_key, old_state) in zip(signature, previous))):
+                    stable += 1
+                else:
+                    previous, stable = signature, int(bool(signature))
                 # Wait for the claimed card to settle; never submit it twice.
-                pending = any(key in claimed for key, _ in candidates)
+                pending = any(same_slot(key, old) for key, _ in candidates for old in claimed)
                 if signature is not None and not pending and stable >= (3 if candidates else 5):
                     break
                 self.task.sleep(.4)
