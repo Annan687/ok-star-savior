@@ -340,13 +340,15 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
                 if not patch.size or np.max(np.mean(patch.min(axis=2), axis=1)) < 145:
                     return False
             return True
-        if layout == 'memoirs_grid':
+        if layout in ('memoirs_grid', 'lavista_grid'):
             # Active cards have a pale fill across the full grid cell.
             slot = AssaultFlows.assault_stage_slot(row, layout)
             if slot is None:
                 return False
             x = .24 if slot % 2 else .555
-            y = (385 + 98*((slot-1)//2)) / 900
+            # Lavista's bottom border crosses the older sampling strip.
+            first = 360 if layout == 'lavista_grid' else 385
+            y = (first + 98*((slot-1)//2)) / 900
             patch = v.crop((x, y, x+.035, y+.012))
             return bool(patch.size and np.mean(patch.min(axis=2) > 162) > .8)
         x = (.335 if row.cx < .38 else .65) if layout in GRID_LAYOUTS else .60
@@ -625,7 +627,7 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
             # The top-left name scrolls; this subtitle stays fixed.
             area = profile['orbital_title_area']
             title = profile['orbital_title']
-            if not v.has(title, area=area, contains=False):
+            if not any(t.key.replace("•", "·") == norm(title) for t in v.within(area)):
                 if self.reread_claim_button(v, area, (title,)) is None:
                     return False
         elif not v.has("灰色研究環形鏈路", area=(.04, .10, .24, .19)):
@@ -657,8 +659,10 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
         return int(tokens[0].key.replace(",", ""))
 
     def orbital_round(self, v):
+        profile = ACTIVITIES.get(getattr(self, '_orbital_kind', None), {})
+        area = profile.get('orbital_round_area', (.675, .21, .74, .27))
         rounds = [re.fullmatch(r"([1-9]\d*)LINK", t.key)
-                  for t in v.within((.675, .21, .74, .27))]
+                  for t in v.within(area)]
         rounds = [int(m[1]) for m in rounds if m]
         if len(rounds) == 1:
             return rounds[0]
@@ -666,11 +670,11 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
             # Read the complete badge: cropping only the 1 clips its stroke at
             # 720p. Do not translate the ambiguous full-frame ILINK into 1.
             badges = [re.fullmatch(r'([1-9]\d*)LINK', t.key)
-                      for t in self.event_local_text(v, (.675, .21, .74, .27))]
+                      for t in self.event_local_text(v, area)]
             badges = [int(m[1]) for m in badges if m]
             if len(badges) == 1:
                 return badges[0]
-        if not rounds and v.has("ILINK", area=(.675, .21, .74, .27), contains=False):
+        if not rounds and 'orbital_round_area' not in profile and v.has("ILINK", area=area, contains=False):
             # First-round 1 LINK is sometimes read as I LINK; re-read pixels.
             digits = [t.key for t in self.event_local_text(v, (.680, .218, .692, .255))
                       if re.fullmatch(r"[1-9]", t.key)]
@@ -698,19 +702,26 @@ class EventFlows(AssaultFlows, AssaultBattleFlows, ActivityFlows, SnowfieldFlows
         self.task.log_info(f"環形鏈路已更新：第{round_before}盤→第{round_before + 1}盤")
 
     def orbital_draw_enabled(self, v, button):
-        if v.enabled(button):
-            return True
-        if not ACTIVITIES.get(getattr(self, '_orbital_kind', None), {}).get('orbital_dark_blue'):
-            return False
-        # This board's enabled draw button uses a dark blue fill. Check two
-        # interior strips away from the label, cost badge and white outline.
+        profile = ACTIVITIES.get(getattr(self, '_orbital_kind', None), {})
+        # The teal board shifts its label and cost badge to the left.
+        # Check two interior strips away from both and the white outline.
+        if profile.get('orbital_teal'):
+            strips = ((.794, .803), (.86, .869))
+            top, bottom, low, high = .925, .949, 93, 101
+        else:
+            if v.enabled(button):
+                return True
+            if not profile.get('orbital_dark_blue'):
+                return False
+            strips = ((.825, .834), (.890, .902))
+            top, bottom, low, high = .92, .954, 100, 120
         import cv2
-        for left, right in ((.825, .834), (.890, .902)):
-            patch = v.crop((left, .92, right, .954))
+        for left, right in strips:
+            patch = v.crop((left, top, right, bottom))
             if not patch.size:
                 return False
             hue, saturation, value = cv2.split(cv2.cvtColor(patch, cv2.COLOR_BGR2HSV))
-            blue = ((hue >= 100) & (hue <= 120) & (saturation >= 110) & (value >= 110))
+            blue = ((hue >= low) & (hue <= high) & (saturation >= 110) & (value >= 110))
             if blue.mean() < .80:
                 return False
         return True

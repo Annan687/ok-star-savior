@@ -44,6 +44,7 @@ def check_source(root=ROOT, repository=None):
                      'assets/activities/exile-list.png', 'assets/activities/exile-home.png',
                      'assets/activities/onslaught-list.png',
                      'assets/activities/report-list.png', 'assets/activities/report-home.png',
+                     'assets/activities/lavista-list.png', 'assets/activities/lavista-home.png',
                      'starsavior/journey/card_tables/13.jpg',
                      'assets/activities/memoirs-list.png', 'assets/activities/memoirs-home.png',
                      'assets/activities/battle-auto.png', 'assets/activities/battle-controls.png',

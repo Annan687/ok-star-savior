@@ -16,10 +16,14 @@ from .vision import norm, Text, View, FULL, TOP, BOTTOM, CENTER, RIGHT, LEFT
 
 
 CORRIDOR_CHALLENGE_AREA = (.79, .895, .92, .953)
+TITLE_BRAND_AREA = (.25, .5, .75, .87)
+TITLE_START_AREA = (.25, .75, .75, .94)
 
 
 class DailyFlows(EventFlows, Engine):
     LOGIN_WAIT_SECONDS = 180
+    # prepare_game and the selected login step use the same flow per run.
+    _login_submitted = False
 
     @staticmethod
     def boot_phase(v):
@@ -79,7 +83,6 @@ class DailyFlows(EventFlows, Engine):
     def startup(self, claim_login=True):
         visited = set()
         unknown_since = None
-        entered_title = False
         handled_pages = 0
         # Loading polls do not consume the limit on actual popup operations.
         while handled_pages < 30:
@@ -87,13 +90,16 @@ class DailyFlows(EventFlows, Engine):
             v = self.see()
             start = self.title_start_button(v)
             if start is not None:
-                if entered_title:
-                    raise NeedsReview("登入後又回到標題畫面，未重複送出登入")
-                self.click(start)
-                handled_pages += 1
-                entered_title = True
-                self.wait_for_title_transition()
-                unknown_since = None
+                if not self._login_submitted:
+                    self.click(start)
+                    self._login_submitted = True
+                    handled_pages += 1
+                    unknown_since = time.monotonic()
+                elif unknown_since is None:
+                    unknown_since = time.monotonic()
+                # A fade can expose the title again. Share the loading
+                # budget with unknown frames until a real page is handled.
+                self.wait_for_title_transition(unknown_since)
                 continue
             animation_dialog = v.has("跳過動畫", "茶跳過動畫", area=(.12, .12, .5, .45), contains=False)
             if animation_dialog:
@@ -408,18 +414,27 @@ class DailyFlows(EventFlows, Engine):
 
     @staticmethod
     def title_start_button(v):
-        if not v.has("STARSAVIOR", "星之救援者", area=(.25, .5, .75, .87), contains=False):
+        if not v.has("STARSAVIOR", "星之救援者", area=TITLE_BRAND_AREA, contains=False):
             return None
-        return v.one("TOUCHTOSTART", area=(.25, .75, .75, .94), required=False)
+        return v.one("TOUCHTOSTART", area=TITLE_START_AREA, required=False)
 
-    def wait_for_title_transition(self):
-        deadline = time.monotonic() + self.LOGIN_WAIT_SECONDS
+    def wait_for_title_transition(self, since=None):
+        deadline = (time.monotonic() if since is None else since) + self.LOGIN_WAIT_SECONDS
+        clear_frames = 0
         while time.monotonic() < deadline:
             v = self.see()
-            if v.items and not v.has("STARSAVIOR", "星之救援者", area=(.25, .5, .75, .87), contains=False):
+            if (not v.items
+                    or v.has("STARSAVIOR", "星之救援者", area=TITLE_BRAND_AREA, contains=False)
+                    or v.has("TOUCHTOSTART", area=TITLE_START_AREA, contains=False)):
+                clear_frames = 0
+            elif self.is_lobby(v) or self.is_menu(v):
                 return
+            else:
+                clear_frames += 1
+                if clear_frames >= 3:
+                    return
             self.task.sleep(.5)
-        raise NeedsReview(f"點擊 Touch to Start 後登入等待逾時（{self.LOGIN_WAIT_SECONDS} 秒），請檢查遊戲連線或登入狀態")
+        raise NeedsReview(f"點擊 Touch to Start 後登入等待逾時（{self.LOGIN_WAIT_SECONDS} 秒），未重複送出登入，請檢查遊戲連線或登入狀態")
 
     @staticmethod
     def animation_skip_confirmation(v):
@@ -555,26 +570,45 @@ class DailyFlows(EventFlows, Engine):
             buttons[name] = token
         return buttons[label]
 
+    def claim_friend_points(self):
+        def resolve(page):
+            return self.resolve_friend_button(page, "一鍵領取")
+
+        v, token = self.wait_claim_ready(resolve, "好友一鍵領取及完整頁面尚未穩定，未提交")
+        if not v.enabled(token):
+            return "一鍵領取目前不可用，略過"
+        for count in range(1, 4):
+            self.click(token)
+            # A changing friend list is not evidence of a successful claim.
+            # Only a dismissed reward permits another enabled-button click.
+            v, token = self.wait_claim_ready(
+                resolve, "好友一鍵領取後按鈕仍可用或狀態不明，未重複點擊",
+                wait_for_disable_or_reward=True)
+            if not v.enabled(token):
+                return f"一鍵領取已完成 {count} 次"
+        return "一鍵領取已完成 3 次，已達上限，仍可領取"
+
     def friends(self):
         v = self.see()
         if not v.has("好友列表", area=LEFT, contains=False):
             self.menu("好友")
-        results = []
-        for label in ("一鍵領取", "一鍵發送"):
-            resolver = lambda page: self.resolve_friend_button(page, label)
-            v, token = self.wait_claim_ready(resolver, f"好友{label}及完整頁面尚未穩定，未提交")
-            if not v.enabled(token):
-                results.append(f"{label}目前不可用，略過")
-                continue
+        results = [self.claim_friend_points()]
+
+        def resolve_send(page):
+            return self.resolve_friend_button(page, "一鍵發送")
+
+        v, token = self.wait_claim_ready(resolve_send, "好友一鍵發送及完整頁面尚未穩定，未提交")
+        if v.enabled(token):
             self.click(token)
-            # Friend names / online status can change without a successful
-            # submission. Require this button to become stably disabled;
-            # the shared waiter also handles a delayed REWARD overlay.
+
             def completed(page):
-                button = resolver(page)
+                button = resolve_send(page)
                 return button if button is not None and not page.enabled(button) else None
-            self.wait_claim_ready(completed, f"好友{label}後按鈕仍可用或狀態不明，未重複點擊")
-            results.append(f"{label}已完成")
+
+            self.wait_claim_ready(completed, "好友一鍵發送後按鈕仍可用或狀態不明，未重複點擊")
+            results.append("一鍵發送已完成")
+        else:
+            results.append("一鍵發送目前不可用，略過")
         self.close()
         for _ in range(10):
             v = self.see()

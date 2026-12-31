@@ -155,6 +155,17 @@ class Engine:
             return None
         return v.one("點擊以繼續", area=(.43, .70, .59, .79), required=False)
 
+    @staticmethod
+    def pass_level_up(v):
+        # A sparkle can split the heading inside a word (e.g. LE.VELUＰ).
+        # Only tolerate punctuation above a centered pass name. The level
+        # number itself is animated and is not needed to dismiss the overlay.
+        if not any(re.sub(r"[.·•]", "", t.key) == "LEVELUP"
+                   for t in v.within((.43, .29, .57, .345))):
+            return False
+        return v.one(*SUPPORT_PASSES, SPECIAL_PASS, area=(.42, .345, .58, .40),
+                     required=False) is not None
+
     def rewards(self, maximum=18, wait_initial=False, require_reward=False, return_when=None):
         seen = 0
         quiet = 0
@@ -215,8 +226,13 @@ class Engine:
                 continue
             prompt = v.one("點擊以繼續", "點擊以確認", "點擊已確認", "點擊以跳過",
                            area=(.2, .70, .8, 1), required=False)
-            level_up = any(re.fullmatch(r"LEVEL.?UP", t.key)
-                           for t in v.within((.4, .20, .6, .40)))
+            pass_level = self.pass_level_up(v)
+            if pass_level and prompt is not None:
+                if (prompt.key != norm("點擊以繼續") or not (.41 <= prompt.cx <= .59 and .84 <= prompt.cy <= .95)
+                        or v.has("確認", "取消", "購買", "購買等級", "購買路條", contains=False)):
+                    raise NeedsReview("通行證升級提示不明確，未點擊")
+            level_up = pass_level or any(re.fullmatch(r"LEVEL.?UP", t.key)
+                                         for t in v.within((.4, .20, .6, .40)))
             if prompt is None:
                 if level_up or v.has("REWARD", "VICTORY", "DEFEAT", "LEVELUP", "升級", area=CENTER, contains=False):
                     pending += 1
@@ -589,13 +605,22 @@ class Engine:
             return self.reread_claim_button(v, v.around(t, t.w/2+.02, t.h+.015), labels)
         return None
 
-    def wait_claim_ready(self, resolver, description="未辨識到一鍵領取按鈕，不能確認獎勵已領完"):
+    def wait_claim_ready(self, resolver, description="未辨識到一鍵領取按鈕，不能確認獎勵已領完",
+                         *, wait_for_disable_or_reward=False):
         previous = None
         stable = 0
-        for _ in range(30):
+        remaining = 30
+        while remaining:
+            remaining -= 1
             v = self.see()
-            if v.has("REWARD", area=CENTER, contains=False):
+            reward = v.has("REWARD", area=CENTER, contains=False)
+            if reward or self.pass_level_up(v):
                 self.rewards(require_reward=True, return_when=lambda screen: resolver(screen) is not None)
+                if wait_for_disable_or_reward and reward:
+                    # A late reward proves this submission, even if new gifts
+                    # arrived. Give the returned page a full stability check.
+                    wait_for_disable_or_reward = False
+                    remaining = 30
                 stable = 0
                 continue
             token = resolver(v)
@@ -605,7 +630,10 @@ class Engine:
                 previous = state
                 # Allow the points claim to appear after a temporarily gray
                 # task button. Missing text is never a disabled-state signal.
-                if stable >= (3 if state[0] else 5):
+                enabled = state[0]
+                if not enabled and stable >= 5:
+                    return v, token
+                if enabled and stable >= 3 and not wait_for_disable_or_reward:
                     return v, token
             else:
                 previous = None
@@ -664,7 +692,7 @@ class Engine:
                 self.confirm("信件全部領取", "所有信件")
                 allow_mail_confirmation = False
                 continue
-            if v.has("REWARD", area=CENTER, contains=False):
+            if v.has("REWARD", area=CENTER, contains=False) or self.pass_level_up(v):
                 self.rewards(require_reward=True)
                 return
             token = resolver(v)

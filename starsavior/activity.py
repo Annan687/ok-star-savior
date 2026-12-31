@@ -4,14 +4,14 @@ Update its display name together with the observed navigation and reward flows
 when supporting a new activity. A renamed label alone is not new-event support.
 """
 
-CURRENT_EVENT_KIND = "report"
+CURRENT_EVENT_KIND = "lavista"
 # Process the retiring event only when its own card is still on the list.
-OVERLAP_KINDS = ("memoirs",)
+OVERLAP_KINDS = ("report",)
 CURRENT_ASSAULT_KINDS = (CURRENT_EVENT_KIND,)
 ONSLAUGHT = ("封閉的心象", "異形的攻勢", "虛假的契約")
 ONSLAUGHT_CARD = "onslaught-list.png"
 EVENT_CARD_AREA = (.35, .55, .95, .82)
-POSITIONAL_GRIDS = ("journey_grid", "memoirs_grid")
+POSITIONAL_GRIDS = ("journey_grid", "memoirs_grid", "lavista_grid")
 GRID_LAYOUTS = ("grid", "pink_grid", *POSITIONAL_GRIDS)
 POSITIONAL_COLUMNS = {
     "report_column": (.189, .102, 8),
@@ -22,6 +22,23 @@ ASSAULT_BUTTON_LAYOUTS = (*POSITIONAL_GRIDS, *POSITIONAL_COLUMNS)
 
 # Per-event evidence and layout; submission/claim logic stays shared.
 ACTIVITIES = {
+    "lavista": {
+        "name": "斯特雷加：拉·維斯塔·奧庫爾塔",
+        "stage": "詭異空間", "layout": "lavista_grid",
+        "stage_heading": ("襲擊", (.065, .28, .155, .35)),
+        "card_logo": "lavista-list.png", "home_logo": "lavista-home.png",
+        "home_logo_area": (.69, .43, .94, .67),
+        "home_labels": {"環形鏈路": (.182, .72, .26, .78), "Mission": (.12, .88, .19, .92)},
+        "progress_area": (.67, .88, .76, .93),
+        "fixed_links": {"襲擊": (.13, .65), "任務": (.151, .866), "環形鏈路": (.22, .75)},
+        "read_tickets_on_stage": True,
+        "orbital_title": "斯特雷加：拉·維斯塔·奧庫爾塔",
+        "orbital_title_area": (.34, .93, .513, .963),
+        "orbital_balance_area": (.921, .139, .959, .183),
+        "orbital_round_area": (.641, .198, .704, .233),
+        "orbital_teal": True,
+        "mission_close_light": 235,
+    },
     "report": {
         "name": "軌道搜索隊第3小隊現場報告",
         "stage": "隔離失敗：代號紅", "layout": "report_column",

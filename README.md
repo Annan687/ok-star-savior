@@ -24,11 +24,11 @@ OKSS 使用 [ok-script](https://github.com/ok-oldking/ok-script) 框架與
 
 **快速連結**
 
-**v0.2.23 測試版**改善日課執行中失去前台時的恢復機制，修正特別免費禮包已領取後仍誤報失敗的問題。[更新紀錄](CHANGELOG.md)
+**v0.2.24 測試版**支援「斯特雷加：拉·維斯塔·奧庫爾塔」與回歸的激戰委託，改善登入、好友點數及通行證領獎流程。[更新紀錄](CHANGELOG.md)
 
-[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.23/ok-star-savior-win32-Global-setup.exe) ·
+[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.24/ok-star-savior-win32-Global-setup.exe) ·
 
-[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.23) ·
+[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.24) ·
 
 [Issues](https://github.com/Annan687/ok-star-savior/issues) ·
 
@@ -78,15 +78,15 @@ OKSS 是第三方遊戲自動化工具：
 
 ### 下載
 
-**[v0.2.23 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.23)。一般使用者請下載 Global 安裝版。**
+**[v0.2.24 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.24)。一般使用者請下載 Global 安裝版。**
 
 | 檔案 | 用途 |
 
 | --- | --- |
 
-| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.23/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
+| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.24/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
 
-| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.23/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
+| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.24/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
 
 | `ok-star-savior-win32.zip` | 精簡啟動器壓縮包，不包含完整執行環境。 |
 
@@ -214,11 +214,11 @@ v0.2.2 已加入以下功能，目前已完成離線驗證，仍待實際定時�
 
 判斷是否需要執行。
 
-激戰委託可獨立勾選並指定關卡。活動開放時會掃蕩所選關卡的最高可掃蕩難度。本期活動未開放激戰委託，助手會自動略過。
+「激戰委託」可獨立勾選並指定關卡。請先在遊戲內解鎖掃蕩，助手會選擇該委託已開放掃蕩的最高難度。襲擊自動推進設定僅用於活動襲擊。
 
-「活動襲擊」依標誌尋找「軌道搜索隊第 3 小隊現場報告」，以直排八關的位置與按鈕狀態判斷。可勾選自動推進，或在已解鎖的最高可掃蕩關卡使用 MAX 掃蕩。首頁放大鏡內的襲擊點數獎勵請手動領取。
+「活動襲擊」依標誌尋找「斯特雷加：拉·維斯塔·奧庫爾塔」，用雙欄八關的位置與按鈕狀態判斷是否能出戰。可勾選自動推進，或在已解鎖的最高可掃蕩關卡使用 MAX 掃蕩。首頁放大鏡內的襲擊點數獎勵請手動領取。
 
-「活動任務」會檢查每日任務、每日點數和特殊任務。若列表同時辨識到「靜待來年的回憶錄」，也會處理該活動。新活動沒有環形鏈路，僅在勾選鏈路且同輪已辨識到舊活動時才會處理舊活動鏈路。
+「活動任務」會檢查每日任務、每日點數和特殊任務。若列表同時辨識到「軌道搜索隊第 3 小隊現場報告」，也會依勾選項目檢查舊活動的襲擊與任務。勾選「環形鏈路」後，助手會領取新活動的鏈路任務獎勵並使用鏈路票。
 
 免費禮包依下方免費價格與購買限制定位。特別免費禮包子分頁消失時，確認商店已穩定載入便繼續普通每日／每週／每月禮包，不再被其他活動分頁的滾動名稱阻擋；購買視窗仍須確認總價免費。 特別禮包的文字位置略有變動時，仍會比對同一格商品的領取狀態。
 
@@ -560,7 +560,7 @@ Star Savior：目前遊戲版本
 
 | --- | --- |
 
-| 活動掃蕩 | v0.2.22 實機確認「軌道搜索隊第 3 小隊現場報告」從第 I 關推進到第 III 關，零票時停止，領完 120 點每日獎勵與已完成的特殊任務獎勵。v0.2.23 實機通過第 IV 至 VI 關，確認免費票已用完。 |
+| 活動襲擊與鏈路 | v0.2.24 已實機從「詭異空間」第 I 關自動推進至第 III 關，免費票用完後停止。新舊活動任務均已檢查，環形鏈路已完成全部抽取。後段關卡位置以模擬測試驗證。 |
 
 | 日課流程 | v0.2.18 已在單一帳號分段續跑完成 20 項日課。實機確認啟示錄商店購買、公會任務及通行證流程，並完成兩個活動及激戰委託的免費票。相關辨識已用三種解析度的實機截圖回放。[修正內容](CHANGELOG.md) |
 
@@ -686,7 +686,7 @@ OKSS 自有程式碼的授權尚待確認，目前未提供根目錄 `LICENSE`�
 
 ## 📌 專案狀態
 
-目前提供 `v0.2.23` 測試版。各項驗證進度見上方「目前測試狀態」。
+目前提供 `v0.2.24` 測試版。各項驗證進度見上方「目前測試狀態」。
 
 歡迎透過 [Issues](https://github.com/Annan687/ok-star-savior/issues) 提供不同環境的測試結果與問題紀錄。
 
