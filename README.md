@@ -24,11 +24,11 @@ OKSS 使用 [ok-script](https://github.com/ok-oldking/ok-script) 框架與
 
 **快速連結**
 
-**v0.2.24 測試版**支援「斯特雷加：拉·維斯塔·奧庫爾塔」與回歸的激戰委託，改善登入、好友點數及通行證領獎流程。[更新紀錄](CHANGELOG.md)
+**v0.2.25 測試版**修正「拉·維斯塔·奧庫爾塔」簽到漏領，並新增夏拉的「天使盾」卡片事件。[更新紀錄](CHANGELOG.md)
 
-[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.24/ok-star-savior-win32-Global-setup.exe) ·
+[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.25/ok-star-savior-win32-Global-setup.exe) ·
 
-[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.24) ·
+[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.25) ·
 
 [Issues](https://github.com/Annan687/ok-star-savior/issues) ·
 
@@ -78,15 +78,15 @@ OKSS 是第三方遊戲自動化工具：
 
 ### 下載
 
-**[v0.2.24 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.24)。一般使用者請下載 Global 安裝版。**
+**[v0.2.25 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.25)。一般使用者請下載 Global 安裝版。**
 
 | 檔案 | 用途 |
 
 | --- | --- |
 
-| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.24/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
+| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.25/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
 
-| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.24/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
+| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.25/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
 
 | `ok-star-savior-win32.zip` | 精簡啟動器壓縮包，不包含完整執行環境。 |
 
@@ -246,7 +246,7 @@ OKSS 會優先停止流程並保留除錯資訊，
 
 天氣事件核對「晴朗、打雷、濃霧、熱帶夜晚、暴雪」，保留雷雨／大霧舊名，不依賴日期或「今日天氣」前綴。已移除「事件查詢」與卡片查詢視窗，事件資料保留在包內供浮窗使用。
 
-目前收錄 50 張卡、50 筆有選擇分支的卡片事件。本版新增卡奈莉亞「黎明之舞」，前兩段依表格上下順序對應選項 1、2，尚待實機確認。同名事件同時顯示兩張卡的效果與縮寫，不讀卡面或日期。提示統一使用「專注／保護」，隱藏金幣、道具消耗及體力扣除資訊，保留獎勵與其他效果；同事件首次顯示後固定提示位置。
+目前收錄 51 張卡、52 筆有選擇分支的卡片事件。夏拉「天使盾」的第一、三段依表格上下順序對應選項 1、2，尚待實機確認。第二段是固定獎勵，不顯示選項提示。同名事件同時顯示兩張卡的效果與縮寫，不讀卡面或日期。提示統一使用「專注／保護」，隱藏金幣、道具消耗及體力扣除資訊，保留獎勵與其他效果。同事件首次顯示後固定提示位置。
 
 此任務只提供效果提示，不代選、不消耗資源，也不加入日課或計劃任務。使用 F9 暫停／繼續，或任務停止按鈕關閉。請先停止小幫手再執行同一 OKSS 程序內的日課。遊戲失焦或最小化時浮窗隱藏；建議視窗／無邊框模式，獨佔全螢幕不保證支援。
 
@@ -560,7 +560,9 @@ Star Savior：目前遊戲版本
 
 | --- | --- |
 
-| 活動襲擊與鏈路 | v0.2.24 已實機從「詭異空間」第 I 關自動推進至第 III 關，免費票用完後停止。新舊活動任務均已檢查，環形鏈路已完成全部抽取。後段關卡位置以模擬測試驗證。 |
+| 活動襲擊與鏈路 | 「詭異空間」已分兩天實機自動推進第 I 至 VI 關，免費票用完後停止。環形鏈路已完成全部抽取。 |
+
+| 活動簽到 | 「拉·維斯塔·奧庫爾塔」已實機領取第 2 天獎勵，並用 720p、900p 和 1080p 回放領取前後的畫面。 |
 
 | 日課流程 | v0.2.18 已在單一帳號分段續跑完成 20 項日課。實機確認啟示錄商店購買、公會任務及通行證流程，並完成兩個活動及激戰委託的免費票。相關辨識已用三種解析度的實機截圖回放。[修正內容](CHANGELOG.md) |
 
@@ -578,7 +580,7 @@ Star Savior：目前遊戲版本
 
 - 安裝版排程、不同任務組合及長期跨日穩定性；目前完整啟動至關閉的排程實测限本機原始碼版的五項自訂流程。
 
-- 新活動第 VII、VIII 關、實際 MAX 掃蕩、新版簽到領獎、跨日完整日課及失焦後的實機恢復。
+- 新活動第 VII、VIII 關、襲擊 MAX 掃蕩、其餘簽到天數與失焦後的實機恢復。
 
 - 完整安裝精靈、乾淨 Windows 環境及第二台電腦的安裝與執行。
 
@@ -686,7 +688,7 @@ OKSS 自有程式碼的授權尚待確認，目前未提供根目錄 `LICENSE`�
 
 ## 📌 專案狀態
 
-目前提供 `v0.2.24` 測試版。各項驗證進度見上方「目前測試狀態」。
+目前提供 `v0.2.25` 測試版。各項驗證進度見上方「目前測試狀態」。
 
 歡迎透過 [Issues](https://github.com/Annan687/ok-star-savior/issues) 提供不同環境的測試結果與問題紀錄。
 
