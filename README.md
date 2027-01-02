@@ -24,11 +24,11 @@ OKSS 使用 [ok-script](https://github.com/ok-oldking/ok-script) 框架與
 
 **快速連結**
 
-**v0.2.25 測試版**修正「拉·維斯塔·奧庫爾塔」簽到漏領，並新增夏拉的「天使盾」卡片事件。[更新紀錄](CHANGELOG.md)
+**v0.2.26 測試版**修正「拉·維斯塔·奧庫爾塔」環形鏈路仍有票券卻停在抽取前的問題。[更新紀錄](CHANGELOG.md)
 
-[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.25/ok-star-savior-win32-Global-setup.exe) ·
+[下載 Global 測試版](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.26/ok-star-savior-win32-Global-setup.exe) ·
 
-[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.25) ·
+[版本說明](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.26) ·
 
 [Issues](https://github.com/Annan687/ok-star-savior/issues) ·
 
@@ -78,15 +78,15 @@ OKSS 是第三方遊戲自動化工具：
 
 ### 下載
 
-**[v0.2.25 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.25)。一般使用者請下載 Global 安裝版。**
+**[v0.2.26 測試版下載頁](https://github.com/Annan687/ok-star-savior/releases/tag/v0.2.26)。一般使用者請下載 Global 安裝版。**
 
 | 檔案 | 用途 |
 
 | --- | --- |
 
-| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.25/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
+| [ok-star-savior-win32-Global-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.26/ok-star-savior-win32-Global-setup.exe) | 包含 OKSS、Python、執行套件及 OCR 模型。不需要另外安裝 Codex、OKPY 或 Python。 |
 
-| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.25/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
+| [ok-star-savior-win32-online-setup.exe](https://github.com/Annan687/ok-star-savior/releases/download/v0.2.26/ok-star-savior-win32-online-setup.exe) | 線上安裝版，首次使用需要連網下載程式與環境，準備時間較長。 |
 
 | `ok-star-savior-win32.zip` | 精簡啟動器壓縮包，不包含完整執行環境。 |
 
@@ -560,7 +560,7 @@ Star Savior：目前遊戲版本
 
 | --- | --- |
 
-| 活動襲擊與鏈路 | 「詭異空間」已分兩天實機自動推進第 I 至 VI 關，免費票用完後停止。環形鏈路已完成全部抽取。 |
+| 活動襲擊與鏈路 | 「詭異空間」已分三天實機自動推進第 I 至 VIII 關，並在第 VIII 關使用 MAX 掃蕩剩餘票券。環形鏈路已實機完成 20 票抽取並確認餘額歸零。 |
 
 | 活動簽到 | 「拉·維斯塔·奧庫爾塔」已實機領取第 2 天獎勵，並用 720p、900p 和 1080p 回放領取前後的畫面。 |
 
@@ -580,7 +580,7 @@ Star Savior：目前遊戲版本
 
 - 安裝版排程、不同任務組合及長期跨日穩定性；目前完整啟動至關閉的排程實测限本機原始碼版的五項自訂流程。
 
-- 新活動第 VII、VIII 關、襲擊 MAX 掃蕩、其餘簽到天數與失焦後的實機恢復。
+- 其餘簽到天數與失焦後的實機恢復。
 
 - 完整安裝精靈、乾淨 Windows 環境及第二台電腦的安裝與執行。
 
@@ -688,7 +688,7 @@ OKSS 自有程式碼的授權尚待確認，目前未提供根目錄 `LICENSE`�
 
 ## 📌 專案狀態
 
-目前提供 `v0.2.25` 測試版。各項驗證進度見上方「目前測試狀態」。
+目前提供 `v0.2.26` 測試版。各項驗證進度見上方「目前測試狀態」。
 
 歡迎透過 [Issues](https://github.com/Annan687/ok-star-savior/issues) 提供不同環境的測試結果與問題紀錄。
 

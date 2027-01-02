@@ -34,7 +34,9 @@ ACTIVITIES = {
         "read_tickets_on_stage": True,
         "orbital_title": "斯特雷加：拉·維斯塔·奧庫爾塔",
         "orbital_title_area": (.34, .93, .513, .963),
-        "orbital_balance_area": (.921, .139, .959, .183),
+        # The OCR box for 20 can include the icon (center x=.9194).
+        # Leave enough margin for the full balance on a local reread.
+        "orbital_balance_area": (.90, .139, .959, .183),
         "orbital_round_area": (.641, .198, .704, .233),
         "orbital_teal": True,
         "mission_close_light": 235,
